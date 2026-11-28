@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Einsatzbericht">
 <script>if(!window.claude&&/^https?:$/.test(location.protocol)){document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">');}</script>
+<script>if(!window.claude&&location.protocol!=="file:"){document.write('<script src="mitglieder.js"><\/script>');}</script>
 <title>Einsatzbericht FF Velm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
@@ -515,6 +516,21 @@ input[readonly]{background:var(--bg)}
 .m.extra .xin input{min-height:42px;font-size:16px;padding:6px 8px}
 .m.extra .xin input:first-child{width:64px;flex:none}
 .legend{color:var(--muted);font-size:14px}
+.yr{margin-bottom:10px}
+.yr-h{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 4px;margin-bottom:10px;border:0;border-bottom:2px solid var(--line);background:transparent;text-align:left;cursor:pointer}
+.yr-y{font-size:30px;font-weight:700;line-height:1}
+.yr-n{flex:1;color:var(--muted);font-size:15px;font-weight:600}
+.yr-c::after{content:"";display:block;width:11px;height:11px;margin:0 10px 5px;border:solid var(--muted);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.yr-h[aria-expanded="false"] .yr-c::after{transform:rotate(-45deg);margin-bottom:0}
+.ver{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font:600 12px/1.5 "Barlow",system-ui,sans-serif;vertical-align:middle;white-space:nowrap}
+.ov-bar .ver{margin-left:-4px}
+.crew-wrap{display:grid;grid-template-columns:1fr 46px;gap:10px;align-items:start}
+.az{position:sticky;top:calc(env(safe-area-inset-top,0px) + 128px);display:flex;flex-direction:column;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:23px;padding:6px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.az button{border:0;background:transparent;font:700 15px/1 "Barlow Condensed","Arial Narrow",sans-serif;height:23px;padding:0;cursor:pointer;color:var(--ink)}
+.az button.all{font-size:12px;font-family:"Barlow",sans-serif;height:28px}
+.az button.off{color:var(--line);pointer-events:none}
+.az button[aria-pressed="true"]{background:var(--red);color:var(--on-red);border-radius:6px;margin:0 4px}
+@media (max-height:760px){.az button{height:19px;font-size:13px}}
 .hidden{display:none!important}
 .bar{flex-wrap:wrap}
 .as-types{display:flex;flex-wrap:wrap;gap:8px}
@@ -540,8 +556,15 @@ input[readonly]{background:var(--bg)}
 .li-when{font-size:22px;font-weight:700;line-height:1.1}
 .li-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .li-main span{color:var(--muted);font-size:15px}
-.li-act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-@media (max-width:760px){.li{grid-template-columns:1fr}.li-act{justify-content:flex-start}}
+.li-act{display:flex;gap:8px;justify-content:flex-end;position:relative}
+.li{cursor:pointer}
+.li:hover{border-color:var(--muted)}
+.kebab{min-width:52px;padding:0;font-size:28px;line-height:1}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:230px;padding:6px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.menu button{min-height:50px;padding:0 16px;border:0;border-radius:6px;background:transparent;text-align:left;font-weight:600;cursor:pointer}
+.menu button:hover,.menu button:focus-visible{background:var(--bg)}
+.menu .danger{color:var(--red)}
+@media (max-width:760px){.li{grid-template-columns:1fr auto}.li-when{grid-column:1/-1}}
 .empty{color:var(--muted);padding:30px 4px}
 .ov-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 .ov-foot p{flex:1 1 100%;margin:0;color:var(--muted);font-size:15px}
@@ -566,10 +589,10 @@ input[readonly]{background:var(--bg)}
 <body>
 <header class="top">
   <div class="bar">
-    <div class="brand"><b>Einsatzbericht</b><small>Freiwillige Feuerwehr Velm</small></div>
+    <div class="brand"><b>Einsatzbericht</b><small>Freiwillige Feuerwehr Velm <span class="ver" data-ver></span></small></div>
     <button class="btn" id="listBtn" type="button">Einsätze</button>
-    <button class="btn" id="reset" type="button">Neuer Einsatz</button>
     <button class="btn primary" id="pdf" type="button">PDF A4 drucken</button>
+    <button class="btn primary" id="mail" type="button">Per E-Mail senden</button>
   </div>
   <nav class="nav" id="nav"></nav>
   <div class="status" id="status" role="status"></div>
@@ -690,7 +713,7 @@ input[readonly]{background:var(--bg)}
       <span>Gesamt <span class="count" id="crewCount">0</span></span>
     </div>
     <div class="legend">Name antippen = nahm teil. Funktion: E Einsatzleiter, K Fzg.-Kommandant, F Fahrer. Fahrzeug: T Tank, P Pumpe, M MTF, L LAST.</div>
-    <div class="crew" id="crew"></div>
+    <div class="crew-wrap"><div class="crew" id="crew"></div><div class="az" id="az" role="group" aria-label="Nach Anfangsbuchstabe filtern"></div></div>
   </div>
 </section>
 
@@ -732,7 +755,8 @@ input[readonly]{background:var(--bg)}
 </main>
 
 <div class="overlay hidden" id="list" role="dialog" aria-modal="true" aria-label="Gespeicherte Einsätze">
-  <div class="ov-bar"><b class="cond">Einsätze <span id="listCount"></span></b><input type="search" id="listSearch" placeholder="Datum, Ort, Einsatzart suchen" aria-label="Einsätze durchsuchen"><button class="btn" id="listClose" type="button">Schließen</button></div>
+  <div class="ov-bar"><b class="cond">Einsätze <span id="listCount"></span></b><span class="ver" data-ver></span><input type="search" id="listSearch" placeholder="Datum, Ort, Einsatzart suchen" aria-label="Einsätze durchsuchen"><button class="btn primary" id="listClose" type="button">Neuer Bericht</button></div>
+  <div class="status" id="listStatus" role="status" style="padding-top:10px"></div>
   <div class="ov-body">
     <div id="listItems"></div>
     <div class="ov-foot">
@@ -745,10 +769,17 @@ input[readonly]{background:var(--bg)}
 </div>
 
 <script>
-const MEMBERS=[[111,"AMSTADT Thomas"],[54,"BAUER Karl jun."],[23,"BAUER Karl sen."],[145,"BAUER Moritz"],[162,"BAUER Theresa"],[108,"BAUER Thomas"],[47,"BAUER Walter"],[34,"BENKÖ Rudolf"],[97,"CICMANEC Josef"],[93,"DELI Stefan"],[73,"FAKTOR Ernst Karl"],[95,"FÜRST Christian"],[42,"FÜRST Johann"],[99,"FÜRST Johannes"],[104,"GABRIEL Peter"],[43,"GUTDEUTSCH Johann"],[25,"GUTDEUTSCH Simon"],[143,"HAMPL Elias"],[117,"HAUSWIRTH Jakob"],[56,"HAUSWIRTH Karl"],[126,"HEILING Harald"],[130,"HIRNICH Alexander"],[98,"HOFSTÄDTER Christoph"],[161,"HOFSTÄDTER Ronald"],[176,"HORAK Felix"],
+const MEMBERS_DEFAULT=[[111,"AMSTADT Thomas"],[54,"BAUER Karl jun."],[23,"BAUER Karl sen."],[145,"BAUER Moritz"],[162,"BAUER Theresa"],[108,"BAUER Thomas"],[47,"BAUER Walter"],[34,"BENKÖ Rudolf"],[97,"CICMANEC Josef"],[93,"DELI Stefan"],[73,"FAKTOR Ernst Karl"],[95,"FÜRST Christian"],[42,"FÜRST Johann"],[99,"FÜRST Johannes"],[104,"GABRIEL Peter"],[43,"GUTDEUTSCH Johann"],[25,"GUTDEUTSCH Simon"],[143,"HAMPL Elias"],[117,"HAUSWIRTH Jakob"],[56,"HAUSWIRTH Karl"],[126,"HEILING Harald"],[130,"HIRNICH Alexander"],[98,"HOFSTÄDTER Christoph"],[161,"HOFSTÄDTER Ronald"],[176,"HORAK Felix"],
 [109,"KARPF Clemens"],[112,"KARPF Franz jun."],[48,"KARPF Franz sen."],[51,"KARPF Helmut"],[113,"KARPF Josef"],[173,"KIENER Gottfried"],[68,"KITZWEGER Franz"],[150,"KRIEBER Michael"],[69,"LUEGMAYER Walter"],[90,"LUKAS Gerald"],[94,"MARCHARD Christian"],[132,"MARCHARD Florian"],[151,"MARKSZ Emil"],[26,"MARKSZ Franz"],[160,"MARKSZ Gerda"],[87,"MARKSZ Jürgen"],[157,"NITSCH Niklas"],[152,"PALMERS Julian"],[75,"PRCHAL Alexander"],[105,"PRÜCKL Felix"],[124,"REITHMAYER Elias"],[174,"REITHMAYER Hanna"],[177,"RIEDL Andreas"],[119,"RIEDL Leopold jun."],[127,"RIEDL Lukas"],
 [76,"RIEDL Robert"],[121,"SCHMID Christian"],[120,"SCHORN Jakob"],[52,"SCHORN Johannes sen."],[136,"SLOSAR Jan"],[137,"SLOSAR Simon"],[92,"SPALT Andreas"],[88,"SPALT Leo"],[171,"Stauf Chiara"],[138,"SULZBACHER Kilian"],[53,"WAILZER Alfred"],[65,"WAILZER Ernst jun."],[16,"WAILZER Ernst sen."],[30,"WEHEIM Johann"],[122,"WEISZ Benjamin"],[103,"WIESINGER Friedrich"],[149,"ZELINA Andreas"],[139,"ZELINA Matthias"],[85,"ZÖCHMEISTER Helmut"],[77,"ZÖCHMEISTER Johannes"],[86,"ZÖCHMEISTER Josef jun."],[38,"ZÖCHMEISTER Josef sen."],[144,"ZÖCHMEISTER Manuel"]];
+/* Mitgliederliste: aus mitglieder.js (falls vorhanden), sonst eingebaute Liste. Alphabetisch sortiert. */
+const MEMBERS=((Array.isArray(window.MITGLIEDER)&&window.MITGLIEDER.length)?window.MITGLIEDER:MEMBERS_DEFAULT)
+  .filter(r=>Array.isArray(r)&&r.length>=2&&String(r[1]).trim()).map(r=>[r[0],String(r[1]).trim()])
+  .sort((a,b)=>a[1].localeCompare(b[1],"de"));
 const FKT=["E","K","F"], FZG=["T","P","M","L"];
+/* Versionsnummer der App: bei jeder Änderung hier anpassen */
+const APP_VERSION="2.0";
+document.querySelectorAll("[data-ver]").forEach(e=>{e.textContent="Version "+APP_VERSION;});
 const OLDKEY="ff-velm-einsatzbericht-v1", CURKEY="ff-velm-aktuell";
 const blank=()=>({f:{},o:{},m:{},x:[{},{}],ph:[]});
 const norm=p=>{const s={...blank(),...(p||{})}; if(!Array.isArray(s.x)||s.x.length<2)s.x=[{},{}]; if(!Array.isArray(s.ph))s.ph=[]; return s;};
@@ -798,6 +829,7 @@ function hasContent(s){return Object.values(s.f).some(v=>String(v||"").trim())||
 function save(){clearTimeout(tSave); tSave=setTimeout(persist,300); calc();}
 async function persist(){clearTimeout(tSave);
   if(!curId){if(!hasContent(S))return; curId=newId(); try{localStorage.setItem(CURKEY,curId);}catch(e){}}
+  for(const [nr,name] of MEMBERS){if(S.m[nr]&&S.m[nr].p)S.m[nr].n=name;}
   const ok=await DB.put({id:curId,updated:Date.now(),data:JSON.parse(JSON.stringify(S))});
   if(!ok)setStatus("Speicher voll: Einsatz nicht gespeichert. Einsätze exportieren und alte löschen.",true);}
 
@@ -819,7 +851,7 @@ $$("[data-now]").forEach(b=>b.addEventListener("click",()=>{const d=new Date(), 
 const segHTML=(g,vals,cur)=>`<div class="seg${cur?" set":""}" data-g="${g}" role="group" aria-label="${g==="fkt"?"Funktion":"Fahrzeug"}">${vals.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${v}</button>`).join("")}</div>`;
 function renderCrew(){
   const tiles=MEMBERS.map(([nr,name])=>{const m=S.m[nr]||{};
-    return `<div class="m${m.p?" on":""}" data-nr="${nr}" data-q="${esc((nr+" "+name).toLowerCase())}"><button type="button" class="m-main" aria-pressed="${!!m.p}"><span class="nr">${nr}</span><span class="nm">${esc(name)}</span><span class="ck"></span></button><div class="roles">${segHTML("fkt",FKT,m.fkt)}${segHTML("fzg",FZG,m.fzg)}</div></div>`;});
+    return `<div class="m${m.p?" on":""}" data-nr="${nr}" data-l="${ini(name)}" data-q="${esc((nr+" "+name).toLowerCase())}"><button type="button" class="m-main" aria-pressed="${!!m.p}"><span class="nr">${nr}</span><span class="nm">${esc(name)}</span><span class="ck"></span></button><div class="roles">${segHTML("fkt",FKT,m.fkt)}${segHTML("fzg",FZG,m.fzg)}</div></div>`;});
   const extras=S.x.map((x,i)=>{const on=!!(x.name||"").trim();
     return `<div class="m extra${on?" on":""}" data-x="${i}" data-q="zusatz"><div class="xin"><input placeholder="Nr." data-xf="nr" inputmode="numeric" pattern="[0-9]*" value="${esc(x.nr||"")}" aria-label="Nummer Zusatzperson ${i+1}"><input placeholder="Weitere Person" data-xf="name" value="${esc(x.name||"")}" aria-label="Name Zusatzperson ${i+1}"></div><div class="roles">${segHTML("fkt",FKT,x.fkt)}${segHTML("fzg",FZG,x.fzg)}</div></div>`;});
   $("#crew").innerHTML=tiles.join("")+extras.join("");
@@ -834,15 +866,31 @@ $("#crew").addEventListener("click",e=>{
   if(e.target.closest(".m-main")){rec.p=!rec.p; tile.classList.toggle("on",rec.p); tile.querySelector(".m-main").setAttribute("aria-pressed",String(rec.p)); save(); filterCrew();}
 });
 $("#crew").addEventListener("input",e=>{const inp=e.target.closest("[data-xf]"); if(!inp)return; const tile=inp.closest(".m"); const x=S.x[+tile.dataset.x]; x[inp.dataset.xf]=inp.value; tile.classList.toggle("on",!!(x.name||"").trim()); save();});
+/* Alphabet-Leiste */
+const ini=s=>{const c=String(s).trim().charAt(0).toUpperCase(); return ({"Ä":"A","Ö":"O","Ü":"U"})[c]||c;};
+let azL="";
+function renderAZ(){const have=new Set(MEMBERS.map(([,n])=>ini(n)));
+  $("#az").innerHTML=`<button type="button" class="all" data-l="" aria-pressed="${!azL}">Alle</button>`+[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(l=>`<button type="button" data-l="${l}" class="${have.has(l)?"":"off"}" aria-pressed="${azL===l}"${have.has(l)?"":" tabindex=\"-1\""}>${l}</button>`).join("");}
+function setAZ(l){if(l===azL)return; azL=l; $$("#az button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===azL))); filterCrew();}
+(()=>{const az=$("#az"); let start=null, moved=false;
+  const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY); const b=el&&el.closest("#az button"); return b&&!b.classList.contains("off")?b:null;};
+  az.addEventListener("pointerdown",e=>{const b=at(e); if(!b)return; e.preventDefault(); try{az.setPointerCapture(e.pointerId);}catch(_){} start=azL; moved=false; setAZ(b.dataset.l);});
+  az.addEventListener("pointermove",e=>{if(start===null)return; const b=at(e); if(b&&b.dataset.l!==azL){moved=true; setAZ(b.dataset.l);}});
+  const end=()=>{if(start===null)return; if(!moved&&start===azL&&azL)setAZ(""); start=null;};
+  az.addEventListener("pointerup",end); az.addEventListener("pointercancel",end);
+  az.addEventListener("keydown",e=>{const b=e.target.closest("button"); if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault(); setAZ(b.dataset.l===azL?"":b.dataset.l);}});
+})();
 function filterCrew(){const q=$("#crewSearch").value.trim().toLowerCase(), only=$("#onlyOn").getAttribute("aria-pressed")==="true";
-  $$("#crew .m").forEach(t=>{const on=t.classList.contains("on"); const hit=!q||t.dataset.q.includes(q)||t.classList.contains("extra"); t.classList.toggle("hidden",!(hit&&(!only||on)));});}
+  $$("#crew .m").forEach(t=>{const on=t.classList.contains("on"), ex=t.classList.contains("extra");
+    const hit=ex?!azL:((!q||t.dataset.q.includes(q))&&(!azL||t.dataset.l===azL)); t.classList.toggle("hidden",!(hit&&(!only||on)));});}
+renderAZ();
 $("#crewSearch").addEventListener("input",filterCrew);
 $("#onlyOn").addEventListener("click",e=>{e.stopPropagation(); const b=$("#onlyOn"); b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true")); filterCrew();});
 
 /* Berechnungen */
 const num=v=>{const n=parseFloat(String(v||"").replace(",",".")); return isFinite(n)?n:null;};
 const fmt=n=>n==null?"":n.toLocaleString("de-AT",{maximumFractionDigits:1});
-function present(){return MEMBERS.filter(([nr])=>S.m[nr]&&S.m[nr].p).length+S.x.filter(x=>(x.name||"").trim()).length;}
+function present(){return Object.values(S.m).filter(m=>m&&m.p).length+S.x.filter(x=>(x.name||"").trim()).length;}
 function autoDauer(){const f=S.f; if(!f.aus_d||!f.aus_t||!f.ein_d||!f.ein_t)return null;
   const a=new Date(f.aus_d+"T"+f.aus_t), b=new Date(f.ein_d+"T"+f.ein_t); const h=(b-a)/36e5; return h>0?Math.round(h*10)/10:null;}
 function autoKm(){const k=["km_tank","km_pumpe","km_mtf","km_last"].map(x=>num(S.f[x])).filter(x=>x!=null); return k.length?k.reduce((a,b)=>a+b,0):null;}
@@ -897,10 +945,9 @@ $("#phGrid").addEventListener("click",e=>{const b=e.target.closest("[data-phdel]
 
 /* Neuer Einsatz */
 function repaint(){paintFields(); paintOpts(); renderCrew(); calc(); renderAS(); renderPhotos(); if(typeof sigs!=="undefined")sigs.forEach(s=>s.redraw());}
-$("#reset").addEventListener("click",async()=>{await persist(); S=blank(); curId=null; try{localStorage.removeItem(CURKEY);}catch(e){}
-  repaint(); setStatus("Neuer Einsatz angelegt. Der vorige ist unter „Einsätze“ gespeichert."); window.scrollTo({top:0});});
+$("#mail").addEventListener("click",()=>exportPDF(S,"mail"));
 
-function setStatus(msg,err){const s=$("#status"); s.textContent=msg; s.classList.toggle("err",!!err);}
+function setStatus(msg,err){["#status","#listStatus"].forEach(sel=>{const s=$(sel); if(s){s.textContent=msg; s.classList.toggle("err",!!err);}});}
 
 /* ---------- Unterschriften ---------- */
 function cropSig(url){return new Promise(res=>{const im=new Image();
@@ -1013,19 +1060,20 @@ function buildPDF(sig={}){
     d.rect(lx,42.4,5.2,5.2); t(lx+2.6,46.3,it[0],9,"bold",{align:"center"}); t(lx+6.8,46.4,it[1],7.5);
     lx+=6.8+d.getTextWidth(it[1])+5;}); }
   const rows=MEMBERS.map(([nr,name])=>({nr,name,...(S.m[nr]||{})}));
+  Object.entries(S.m).forEach(([nr,mm])=>{if(mm&&mm.p&&!MEMBERS.some(x=>String(x[0])===nr))rows.push({nr,name:mm.n||"(nicht mehr in Liste)",...mm});});
   S.x.forEach(x=>rows.push({nr:x.nr||"",name:x.name||"",fkt:x.fkt,fzg:x.fzg,p:!!(x.name||"").trim()}));
-  const RH=6.4, Y0=54;
+  const PER=Math.max(25,Math.ceil(rows.length/3)), RH=Math.min(6.4,160/PER), Y0=54, BL=RH*0.68;
   for(let c=0;c<3;c++){const x0=14+c*62;
     t(x0+7.5,52.5,"Nr.",6.5,"bold",{align:"center"}); t(x0+12,52.5,"Name",6.5,"bold"); t(x0+49,52.5,"Fkt.",6.5,"bold",{align:"center"}); t(x0+55,52.5,"Fzg.",6.5,"bold",{align:"center"});
-    for(let r=0;r<25;r++){const y=Y0+r*RH, m=rows[c*25+r];
+    for(let r=0;r<PER;r++){const y=Y0+r*RH, m=rows[c*PER+r];
       if(m&&m.p){d.setFillColor(222,222,222); d.rect(x0,y,58,RH,"F");}
       [[0,4],[4,7],[11,35],[46,6],[52,6]].forEach(([dx,w])=>d.rect(x0+dx,y,w,RH));
       if(!m)continue;
       if(m.p){d.setLineWidth(.5); d.line(x0+.9,y+1.4,x0+3.1,y+RH-1.4); d.line(x0+.9,y+RH-1.4,x0+3.1,y+1.4); d.setLineWidth(.25);}
-      if(F(m.nr))t(x0+7.5,y+4.3,m.nr,7,"normal",{align:"center"});
-      if(F(m.name)){d.setFont("helvetica",m.p?"bold":"normal"); let s=7.5; for(;s>5.5;s-=.5){d.setFontSize(s); if(d.getTextWidth(m.name)<=33.5)break;} d.text(m.name,x0+12,y+4.3);}
-      if(m.p&&m.fkt)t(x0+49,y+4.5,m.fkt,9,"bold",{align:"center"});
-      if(m.p&&m.fzg)t(x0+55,y+4.5,m.fzg,9,"bold",{align:"center"});}}
+      if(F(m.nr))t(x0+7.5,y+BL,m.nr,7,"normal",{align:"center"});
+      if(F(m.name)){d.setFont("helvetica",m.p?"bold":"normal"); let s=7.5; for(;s>5.5;s-=.5){d.setFontSize(s); if(d.getTextWidth(m.name)<=33.5)break;} d.text(m.name,x0+12,y+BL);}
+      if(m.p&&m.fkt)t(x0+49,y+BL+.2,m.fkt,9,"bold",{align:"center"});
+      if(m.p&&m.fzg)t(x0+55,y+BL+.2,m.fzg,9,"bold",{align:"center"});}}
   const v=values();
   t(150,221.5,"Gesamtanzahl",11,"bold",{align:"right"}); box(153,215.5,22,8,String(present()),11);
   d.setLineDashPattern([1,1],0); d.rect(14,228,112,36); d.setLineDashPattern([],0);
@@ -1059,7 +1107,7 @@ async function saveFile(name,blob){
   if(downloads){await downloads.save({filename:name,data:blob}); return;}
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},4000);}
-async function exportPDF(data){
+async function exportPDF(data,mode){
   if(!window.jspdf){setStatus("PDF-Modul nicht geladen.",true); return;}
   let res; const prev=S;
   try{const sig={}; for(const k of ["sig_a","sig_b"]){if(data.f[k]){const c=await cropSig(data.f[k]); if(c)sig[k]=c;}}
@@ -1067,41 +1115,70 @@ async function exportPDF(data){
   S=prev;
   const f=data.f, stamp=(f.alarm_d||new Date().toISOString().slice(0,10))+(f.alarm_t?"_"+f.alarm_t.replace(":",""):"");
   const name=`Einsatzbericht_FF-Velm_${stamp}.pdf`, note=res.cut.length?` Text gekürzt in: ${res.cut.join(", ")}.`:"";
-  try{await saveFile(name,res.doc.output("blob")); setStatus(`PDF gespeichert. Öffnen und beidseitig (lange Kante) drucken.${note}`,!!note);}
+  const blob=res.doc.output("blob");
+  if(mode==="mail"){const as=asCode(f);
+    const subj=["Einsatzbericht FF Velm",as?as.code:"",f.alarm_d?fmtD(f.alarm_d):"",f.adr_ort||""].filter(Boolean).join(" ");
+    const file=new File([blob],name,{type:"application/pdf"});
+    const art=[...Object.keys(EA).filter(k=>data.o[k]).map(k=>EA[k]),...(data.o.ea_other&&f.ea_other_txt?[f.ea_other_txt]:[])].join(", ")||(as?as.name:"");
+    const body=`Das ist der Bericht vom ${f.alarm_d?fmtD(f.alarm_d):"(ohne Datum)"}${f.alarm_t?", "+f.alarm_t+" Uhr":""}.\nEinsatzart: ${art||"nicht angegeben"}\nAlarmstufe: ${as?as.code:"nicht angegeben"}\n\n—\nGesendet vom Einsatzleiter-Tablet der FF Velm`;
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:subj,text:body});
+        setStatus("PDF übergeben. In der Auswahl Outlook wählen, Empfänger eintragen und senden."+note,!!note); return;}}
+    catch(e){if(e&&e.name==="AbortError"){setStatus("Senden abgebrochen."); return;}}
+    try{await saveFile(name,blob);}catch(e){}
+    setStatus("Direktes Teilen ist hier nicht möglich. Das PDF wurde gespeichert, bitte in Outlook als Anhang hinzufügen."+note,true);
+    try{window.open("mailto:?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body),"_blank");}catch(e){}
+    return;}
+  try{await saveFile(name,blob); setStatus(`PDF gespeichert. Öffnen und beidseitig (lange Kante) drucken.${note}`,!!note);}
   catch(e){setStatus(e&&e.code==="declined"?"Speichern abgebrochen.":"PDF konnte nicht gespeichert werden ("+(e&&e.code||"Fehler")+").",!(e&&e.code==="declined"));}}
 $("#pdf").addEventListener("click",()=>exportPDF(S));
 
 /* ---------- Einsatzliste ---------- */
 const EA={ea_brand:"Brand",ea_sturm:"Sturm",ea_verkehr:"Verkehr",ea_schad:"Schadstoff",ea_wespen:"Wespen",ea_bsw:"BSW",ea_uebung:"Übung / Schulung",ea_vers:"Versammlung / Sitzung"};
-const recCount=d=>MEMBERS.filter(([nr])=>d.m[nr]&&d.m[nr].p).length+d.x.filter(x=>(x.name||"").trim()).length;
+const recCount=d=>Object.values(d.m).filter(m=>m&&m.p).length+d.x.filter(x=>(x.name||"").trim()).length;
 const recSort=r=>r.data.f.alarm_d?r.data.f.alarm_d+"T"+(r.data.f.alarm_t||"00:00"):new Date(r.updated).toISOString();
 async function renderList(){
   const q=$("#listSearch").value.trim().toLowerCase();
   const recs=(await DB.all()).map(r=>({...r,data:norm(r.data)})).filter(r=>hasContent(r.data)).sort((a,b)=>recSort(b).localeCompare(recSort(a)));
-  const rows=recs.map(r=>{const f=r.data.f, o=r.data.o;
+  const items=recs.map(r=>{const f=r.data.f, o=r.data.o;
     const art=[...Object.keys(EA).filter(k=>o[k]).map(k=>EA[k]),...(o.ea_other&&f.ea_other_txt?[f.ea_other_txt]:[])].join(", ")||(asCode(f)?asCode(f).name:"Einsatzart offen");
     const adr=[[f.adr_plz,f.adr_ort].filter(Boolean).join(" "),f.adr_str].filter(Boolean).join(", ");
     const as=asCode(f), when=f.alarm_d?fmtD(f.alarm_d)+(f.alarm_t?" "+f.alarm_t:""):"ohne Datum";
     const txt=((as?as.code+" ":"")+when+" "+art+" "+adr+" "+(f.lage||"")+" "+(f.taet||"")).toLowerCase();
-    if(q&&!txt.includes(q))return "";
-    return `<div class="li${r.id===curId?" cur":""}" data-id="${r.id}"><div class="li-when cond">${as?`<span class="as-badge" style="background:${as.bg};color:${as.fg}">${as.code}</span><br>`:""}${esc(when)}</div>
+    if(q&&!txt.includes(q))return null;
+    return {y:(f.alarm_d||"").slice(0,4)||"Ohne Datum",h:`<div class="li${r.id===curId?" cur":""}" data-id="${r.id}"><div class="li-when cond">${as?`<span class="as-badge" style="background:${as.bg};color:${as.fg}">${as.code}</span><br>`:""}${esc(when)}</div>
       <div class="li-main"><b>${esc(art)}</b><span>${esc(adr||"Adresse offen")}</span><span>${recCount(r.data)} Teilnehmer${r.data.ph.length?", "+r.data.ph.length+" Foto"+(r.data.ph.length>1?"s":""):""}${r.id===curId?", gerade geöffnet":""}</span></div>
-      <div class="li-act"><button class="btn" type="button" data-act="open">Öffnen</button><button class="btn" type="button" data-act="pdf">PDF</button><button class="btn warn" type="button" data-act="del">Löschen</button></div></div>`;}).join("");
+      <div class="li-act"><button class="btn kebab" type="button" data-menu aria-label="Aktionen" aria-haspopup="menu" aria-expanded="false">⋮</button><div class="menu hidden" role="menu"><button type="button" role="menuitem" data-act="open">Öffnen</button><button type="button" role="menuitem" data-act="pdf">PDF</button><button type="button" role="menuitem" data-act="mail">Per E-Mail senden</button><button type="button" role="menuitem" class="danger" data-act="del">Löschen</button></div></div></div>`};}).filter(Boolean);
+  /* Nach Jahren gruppieren: „Ohne Datum“ zuerst, dann neuestes Jahr oben */
+  const years=[...new Set(items.map(i=>i.y))].sort((a,b)=>a==="Ohne Datum"?-1:b==="Ohne Datum"?1:b.localeCompare(a));
+  const newest=years.find(y=>y!=="Ohne Datum");
+  const rows=years.map(y=>{const its=items.filter(i=>i.y===y);
+    const open=q?true:(y in yrOpen?yrOpen[y]:(y===newest||y==="Ohne Datum"));
+    return `<div class="yr"><button type="button" class="yr-h" data-year="${esc(y)}" aria-expanded="${open}"><span class="cond yr-y">${esc(y)}</span><span class="yr-n">${its.length} ${its.length===1?"Einsatz":"Einsätze"}</span><span class="yr-c" aria-hidden="true"></span></button><div class="yr-b${open?"":" hidden"}">${its.map(i=>i.h).join("")}</div></div>`;}).join("");
   $("#listItems").innerHTML=rows||`<p class="empty">${q?"Kein Einsatz passt zur Suche.":"Noch keine Einsätze gespeichert. Ein Einsatz wird automatisch gespeichert, sobald etwas eingetragen ist."}</p>`;
   $("#listCount").textContent=recs.length;}
 async function openList(){await persist(); $("#list").classList.remove("hidden"); document.body.style.overflow="hidden"; renderList();}
 function closeList(){$("#list").classList.add("hidden"); document.body.style.overflow="";}
 $("#listBtn").addEventListener("click",openList);
-$("#listClose").addEventListener("click",closeList);
+$("#listClose").addEventListener("click",async()=>{await persist(); S=blank(); curId=null; try{localStorage.removeItem(CURKEY);}catch(e){}
+  repaint(); closeList(); setStatus(""); window.scrollTo({top:0});});
 $("#listSearch").addEventListener("input",renderList);
-$("#listItems").addEventListener("click",async e=>{const b=e.target.closest("[data-act]"); if(!b)return; const id=b.closest(".li").dataset.id;
-  if(b.dataset.act==="open"){const r=await DB.get(id); if(!r)return; curId=id; S=norm(r.data); try{localStorage.setItem(CURKEY,id);}catch(_){} repaint(); closeList(); window.scrollTo({top:0}); setStatus("Einsatz geöffnet. Änderungen werden automatisch gespeichert.");}
-  if(b.dataset.act==="pdf"){const r=await DB.get(id); if(r)exportPDF(norm(r.data));}
-  if(b.dataset.act==="del"){if(!b.dataset.armed){b.dataset.armed="1"; b.textContent="Wirklich löschen?"; setTimeout(()=>{if(b.isConnected){delete b.dataset.armed; b.textContent="Löschen";}},4000); return;}
+const yrOpen={};
+$("#listItems").addEventListener("click",e=>{const h=e.target.closest(".yr-h"); if(!h)return; const y=h.dataset.year; yrOpen[y]=h.getAttribute("aria-expanded")!=="true"; renderList();});
+function closeMenus(){$$("#listItems .menu").forEach(m=>m.classList.add("hidden")); $$("#listItems [data-menu]").forEach(k=>k.setAttribute("aria-expanded","false"));}
+document.addEventListener("click",e=>{if(!e.target.closest(".li-act"))closeMenus();});
+$("#listItems").addEventListener("click",async e=>{const li=e.target.closest(".li"); if(!li)return; const id=li.dataset.id;
+  const kb=e.target.closest("[data-menu]");
+  if(kb){const m=kb.nextElementSibling, show=m.classList.contains("hidden"); closeMenus(); if(show){m.classList.remove("hidden"); kb.setAttribute("aria-expanded","true");} return;}
+  const b=e.target.closest("[data-act]"); if(!b&&e.target.closest(".menu"))return;
+  const act=b?b.dataset.act:"open"; if(act!=="del")closeMenus();
+  if(act==="open"){const r=await DB.get(id); if(!r)return; curId=id; S=norm(r.data); try{localStorage.setItem(CURKEY,id);}catch(_){} repaint(); closeList(); window.scrollTo({top:0}); setStatus("Einsatz geöffnet. Änderungen werden automatisch gespeichert.");}
+  if(act==="pdf"){const r=await DB.get(id); if(r)exportPDF(norm(r.data));}
+  if(act==="mail"){const r=await DB.get(id); if(r)exportPDF(norm(r.data),"mail");}
+  if(act==="del"){if(!b.dataset.armed){b.dataset.armed="1"; b.textContent="Wirklich löschen?"; setTimeout(()=>{if(b.isConnected){delete b.dataset.armed; b.textContent="Löschen";}},4000); return;}
     await DB.del(id); if(id===curId){curId=null; S=blank(); try{localStorage.removeItem(CURKEY);}catch(_){} repaint();} renderList();}});
 $("#exportBtn").addEventListener("click",async()=>{const recs=(await DB.all()).filter(r=>hasContent(norm(r.data)));
   if(!recs.length){setStatus("Keine Einsätze zum Exportieren."); return;}
-  const blob=new Blob([JSON.stringify({app:"ff-velm-einsatzbericht",version:1,exportiert:new Date().toISOString(),einsaetze:recs})],{type:"application/json"});
+  const blob=new Blob([JSON.stringify({app:"ff-velm-einsatzbericht",version:1,appVersion:APP_VERSION,exportiert:new Date().toISOString(),einsaetze:recs})],{type:"application/json"});
   try{await saveFile(`FF-Velm_Einsaetze_${new Date().toISOString().slice(0,10)}.json`,blob); setStatus(`${recs.length} Einsätze exportiert.`);}
   catch(e){setStatus(e&&e.code==="declined"?"Export abgebrochen.":"Export fehlgeschlagen.",!(e&&e.code==="declined"));}});
 $("#importFile").addEventListener("change",async e=>{const file=e.target.files[0]; e.target.value=""; if(!file)return;
@@ -1112,9 +1189,9 @@ $("#importFile").addEventListener("change",async e=>{const file=e.target.files[0
 
 async function init(){
   try{const old=localStorage.getItem(OLDKEY); if(old){const d=norm(JSON.parse(old)); if(hasContent(d)){const id=newId(); if(await DB.put({id,updated:Date.now(),data:d}))localStorage.setItem(CURKEY,id);} localStorage.removeItem(OLDKEY);}}catch(e){}
-  let id=null; try{id=localStorage.getItem(CURKEY);}catch(e){}
-  if(id){const r=await DB.get(id); if(r){curId=id; S=norm(r.data); repaint();}}}
-repaint(); init();
+  /* Beim Öffnen immer leeres Formular; frühere Einsätze über „Einsätze“ öffnen */
+  try{localStorage.removeItem(CURKEY);}catch(e){}}
+repaint(); init().then(openList);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persist();});
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!window.claude){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 </script>
