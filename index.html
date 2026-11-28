@@ -1121,12 +1121,14 @@ async function exportPDF(data,mode){
     const file=new File([blob],name,{type:"application/pdf"});
     const art=[...Object.keys(EA).filter(k=>data.o[k]).map(k=>EA[k]),...(data.o.ea_other&&f.ea_other_txt?[f.ea_other_txt]:[])].join(", ")||(as?as.name:"");
     const body=`Das ist der Bericht vom ${f.alarm_d?fmtD(f.alarm_d):"(ohne Datum)"}${f.alarm_t?", "+f.alarm_t+" Uhr":""}.\nEinsatzart: ${art||"nicht angegeben"}\nAlarmstufe: ${as?as.code:"nicht angegeben"}\n\n—\nGesendet vom Einsatzleiter-Tablet der FF Velm`;
+    const TO="Velm@feuerwehr.gv.at"; let copied=false;
+    try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(TO); copied=true;}}catch(e){}
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:subj,text:body});
-        setStatus("PDF übergeben. In der Auswahl Outlook wählen, Empfänger eintragen und senden."+note,!!note); return;}}
+        setStatus((copied?`PDF übergeben. Die Adresse ${TO} ist kopiert: im Teilen-Menü Gmail wählen, beim Feld „An“ lange tippen und „Einfügen“ wählen.`:`PDF übergeben. Im Teilen-Menü Gmail wählen und als Empfänger ${TO} eintragen.`)+note,!!note); return;}}
     catch(e){if(e&&e.name==="AbortError"){setStatus("Senden abgebrochen."); return;}}
     try{await saveFile(name,blob);}catch(e){}
-    setStatus("Direktes Teilen ist hier nicht möglich. Das PDF wurde gespeichert, bitte in Outlook als Anhang hinzufügen."+note,true);
-    try{window.open("mailto:?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body),"_blank");}catch(e){}
+    setStatus("Direktes Teilen ist hier nicht möglich. Das PDF wurde gespeichert, bitte in Gmail als Anhang hinzufügen."+note,true);
+    try{window.open("mailto:"+TO+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body),"_blank");}catch(e){}
     return;}
   try{await saveFile(name,blob); setStatus(`PDF gespeichert. Öffnen und beidseitig (lange Kante) drucken.${note}`,!!note);}
   catch(e){setStatus(e&&e.code==="declined"?"Speichern abgebrochen.":"PDF konnte nicht gespeichert werden ("+(e&&e.code||"Fehler")+").",!(e&&e.code==="declined"));}}
